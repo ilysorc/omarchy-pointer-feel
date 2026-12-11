@@ -146,6 +146,27 @@ class SetupTests(unittest.TestCase):
         self.assertEqual(self.backend.current["profile"], "omarchy")
         self.assertTrue(self.backend.plugin.exists() and self.backend.mac_plugin.exists())
 
+    def test_upgrade_repairs_only_the_known_generated_acceleration_error(self):
+        lua = self.controller.lua_file
+        legacy = f'''{lua}:2: error setting 'input.accel_profile': bad value "", allowed values are: "adaptive", "flat", "custom*"'''
+        unrelated = legacy.replace(str(lua), str(lua.with_name("input.lua")))
+        original_run = self.backend.run
+        lua.write_text('hl.config({ input = { accel_profile = "" } })\n')
+
+        def run(*args, **kwargs):
+            if args[0] == "configerrors":
+                return [legacy] if 'accel_profile = ""' in lua.read_text() else [""]
+            return original_run(*args, **kwargs)
+
+        with patch.object(self.backend, "run", return_value=[legacy, unrelated]):
+            with self.assertRaisesRegex(ControlError, "input.lua"):
+                self.install()
+        self.assertEqual(self.builds, 0)
+        with patch.object(self.backend, "run", side_effect=run):
+            self.install()
+        self.assertTrue(self.installer.status()["ready"])
+        self.assertNotIn('accel_profile = ""', lua.read_text())
+
     def test_setup_from_its_git_managed_plugin_checkout_preserves_sources(self):
         root = self.installer.plugin
         for relative in setup.bundle_files(self.installer.root):

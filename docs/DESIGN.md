@@ -53,7 +53,8 @@ explicit integration consideration; two loaders must not compete.
 
 Omarchy unloads the Windows module and applies native `input` options through
 the generated Lua include. It then reloads and verifies every managed global
-value. System acceleration preserves the empty/default libinput choice;
+value. System acceleration leaves the acceleration override out of the Lua
+include so Hyprland can use the default libinput profile;
 Adaptive and Flat explicitly select those native profiles. No synthetic curve
 is used. This is not a factory reset of all Omarchy configuration.
 

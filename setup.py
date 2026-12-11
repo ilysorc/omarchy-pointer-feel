@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parent
 PLUGIN_ID = "ilysorc.pointer-feel"
 PACKAGES = ("python", "git", "coreutils", "gcc", "make", "cmake", "pkgconf", "polkit")
 MODULES = ("windows-pointer-linux.so", "pointer-feel-mac.so")
-SUPPORTED = ("0.56.2",)
+SUPPORTED = ("0.56.2", "0.57.2")
 INPUT_MARKER = '-- Pointer Feel preferences (managed by the bar panel).\n'
 INPUT_ROUTE = 'dofile(os.getenv("HOME") .. "/.config/hypr/pointer-feel.lua")'
 START_MARKER = '-- Restore the saved Pointer Feel profile.\n'
@@ -235,8 +235,12 @@ class Installer:
             if not re.search(r'''require\(\s*["']''' + re.escape(module) + r'''["']\s*\)''', main):
                 raise ControlError(f"The Lua configuration must load {module}.")
         errors = self.controller.backend.run("configerrors", json_output=True)
-        if any(str(e).strip() for e in errors):
-            raise ControlError("Resolve existing Hyprland configuration errors before setup: " + str(errors))
+        # An upgrade replaces the old generated override during activation.
+        legacy_error = re.compile(re.escape(str(self.controller.lua_file)) +
+                                  r''':\d+: error setting 'input\.accel_profile': bad value "", allowed values are: .*''')
+        remaining = [error for error in map(str.strip, errors) if error and not legacy_error.fullmatch(error)]
+        if remaining:
+            raise ControlError("Resolve existing Hyprland configuration errors before setup: " + str(remaining))
         self.run(["omarchy", "plugin", "validate", self.root])
         source_revision(self.root)  # Detect an incomplete archive before installing packages.
         return version
@@ -387,6 +391,8 @@ class Installer:
                     candidate = deepcopy(config)
                     candidate["profile"] = profile
                     self.controller.write_lua(candidate)
+                    if profile == "omarchy":
+                        self.controller.backend.run("reload", "config-only")
                     self.controller.backend.preflight(candidate)
                     self.controller.backend.apply(candidate)
                 self.controller.backend.run("reload")

@@ -1,4 +1,5 @@
 #include <windows_pointer/engine.hpp>
+#include "hyprctl_compat.hpp"
 
 #include <hyprland/src/config/ConfigManager.hpp>
 #include <hyprland/src/config/values/types/BoolValue.hpp>
@@ -9,7 +10,6 @@
 #include <hyprland/src/pointer/PointerManager.hpp>
 #include <hyprland/src/state/MonitorState.hpp>
 #include <hyprland/src/managers/input/InputManager.hpp>
-#include <hyprland/src/plugins/PluginAPI.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -34,7 +34,7 @@ using OriginalOnMouseMoved = void (*)(CInputManager*, IPointer::SMotionEvent);
 
 HANDLE                           g_pluginHandle = nullptr;
 CFunctionHook*                   g_motionHook    = nullptr;
-SP<SHyprCtlCommand>              g_hyprctlCommand;
+SP<pointer_feel::HyprctlCommand> g_hyprctlCommand;
 SP<Config::Values::CStringValue> g_pointerSpeed;
 SP<Config::Values::CBoolValue>   g_enhancePointerPrecision;
 CHyprSignalListener              g_configReloaded;
@@ -231,11 +231,11 @@ void onMouseMoved(CInputManager* inputManager, IPointer::SMotionEvent event) {
     return escaped;
 }
 
-[[nodiscard]] auto status(eHyprCtlOutputFormat format) -> std::string {
+[[nodiscard]] auto status(pointer_feel::HyprctlFormat format) -> std::string {
     const auto epp = g_settings.enhancePointerPrecision ? "true" : "false";
     std::ostringstream output;
 
-    if (format == FORMAT_JSON) {
+    if (format == pointer_feel::JSON_OUTPUT) {
         output << '{'
                << "\"version\":\"" << WINDOWS_POINTER_VERSION << "\","
                << "\"pointer_speed\":\"" << static_cast<int>(g_settings.pointerSpeed) << "/20\","
@@ -297,9 +297,9 @@ void resetDiagnostics() {
     g_traceDropped = 0;
 }
 
-[[nodiscard]] auto traceDump(eHyprCtlOutputFormat format) -> std::string {
+[[nodiscard]] auto traceDump(pointer_feel::HyprctlFormat format) -> std::string {
     std::ostringstream output;
-    if (format == FORMAT_JSON) {
+    if (format == pointer_feel::JSON_OUTPUT) {
         output << "{\"enabled\":" << (g_traceEnabled ? "true" : "false") << ",\"dropped\":" << g_traceDropped << ",\"entries\":[";
         bool first = true;
         for (const auto& entry : g_trace) {
@@ -326,7 +326,7 @@ void resetDiagnostics() {
     return output.str();
 }
 
-[[nodiscard]] auto hyprctl(eHyprCtlOutputFormat format, std::string request) -> std::string {
+[[nodiscard]] auto hyprctl(pointer_feel::HyprctlFormat format, std::string request) -> std::string {
     constexpr std::string_view name = "windows-pointer-linux";
     auto                       argument = std::string_view{request}.substr(name.size());
     while (!argument.empty() && argument.front() == ' ')
@@ -338,30 +338,30 @@ void resetDiagnostics() {
     if (argument == "reset") {
         g_traceEnabled = false;
         resetDiagnostics();
-        return format == FORMAT_JSON ? "{\"ok\":true}\n" : "ok\n";
+        return format == pointer_feel::JSON_OUTPUT ? "{\"ok\":true}\n" : "ok\n";
     }
 
     if (argument == "trace start") {
         resetDiagnostics();
         g_traceEnabled = true;
-        return format == FORMAT_JSON ? "{\"ok\":true,\"trace\":\"recording\"}\n" : "ok: trace recording\n";
+        return format == pointer_feel::JSON_OUTPUT ? "{\"ok\":true,\"trace\":\"recording\"}\n" : "ok: trace recording\n";
     }
 
     if (argument == "trace stop") {
         g_traceEnabled = false;
-        return format == FORMAT_JSON ? "{\"ok\":true,\"trace\":\"stopped\"}\n" : "ok: trace stopped\n";
+        return format == pointer_feel::JSON_OUTPUT ? "{\"ok\":true,\"trace\":\"stopped\"}\n" : "ok: trace stopped\n";
     }
 
     if (argument == "trace clear") {
         g_trace        = {};
         g_traceDropped = 0;
-        return format == FORMAT_JSON ? "{\"ok\":true,\"trace\":\"cleared\"}\n" : "ok: trace cleared\n";
+        return format == pointer_feel::JSON_OUTPUT ? "{\"ok\":true,\"trace\":\"cleared\"}\n" : "ok: trace cleared\n";
     }
 
     if (argument == "trace dump")
         return traceDump(format);
 
-    return format == FORMAT_JSON ?
+    return format == pointer_feel::JSON_OUTPUT ?
         "{\"error\":\"usage: windows-pointer-linux [status|reset|trace start|trace stop|trace clear|trace dump]\"}\n" :
         "usage: windows-pointer-linux [status|reset|trace start|trace stop|trace clear|trace dump]\n";
 }
@@ -395,13 +395,8 @@ void registerConfig() {
 }
 
 void registerHyprctl() {
-    g_hyprctlCommand = HyprlandAPI::registerHyprCtlCommand(
-        g_pluginHandle,
-        SHyprCtlCommand{
-            .name  = "windows-pointer-linux",
-            .exact = false,
-            .fn    = hyprctl,
-        });
+    g_hyprctlCommand = pointer_feel::registerCommand(
+        g_pluginHandle, "windows-pointer-linux", false, hyprctl);
 
     if (!g_hyprctlCommand)
         fail("could not register the hyprctl status command");

@@ -108,7 +108,7 @@ def render_lua(config):
     if config["profile"] == "omarchy":
         native = "hl.config({ input = {\n" + "".join(
             f"  {key} = {json.dumps(value)},\n" for key, value in config["omarchy"].items()
-            if key in NATIVE_OPTIONS) + "} })\n"
+            if key in NATIVE_OPTIONS and not (key == "accel_profile" and value == "")) + "} })\n"
     elif config["profile"] == "mac":
         native = "hl.config({ input = {\n" + "".join(
             f"  {key} = {json.dumps(config['mac'][key])},\n" for key in ("natural_scroll", "left_handed")) + "} })\n"

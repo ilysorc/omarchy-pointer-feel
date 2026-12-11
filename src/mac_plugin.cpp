@@ -4,12 +4,12 @@
 // Retained notice: vendor/windows-pointer-linux/LICENSE.
 // Reference data/corresponding source: vendor/libpointing-sequoia/.
 #include "mac/engine.hpp"
+#include "hyprctl_compat.hpp"
 #include <hyprland/src/config/ConfigManager.hpp>
 #include <hyprland/src/config/values/types/StringValue.hpp>
 #include <hyprland/src/devices/IPointer.hpp>
 #include <hyprland/src/event/EventBus.hpp>
 #include <hyprland/src/managers/input/InputManager.hpp>
-#include <hyprland/src/plugins/PluginAPI.hpp>
 #include <hyprland/src/plugins/PluginSystem.hpp>
 #include <algorithm>
 #include <charconv>
@@ -21,7 +21,7 @@
 namespace {
 HANDLE handle = nullptr;
 CFunctionHook* hook = nullptr;
-SP<SHyprCtlCommand> command;
+SP<pointer_feel::HyprctlCommand> command;
 SP<Config::Values::CStringValue> trackingOption;
 CHyprSignalListener reloadListener;
 int tracking = 4;
@@ -84,16 +84,13 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE pluginHandle) {
     if (Config::mgr()->type() == Config::CONFIG_LUA &&
         !HyprlandAPI::addLuaFunction(handle, "pointer_feel_mac", "loaded", luaLoaded))
         fail("Could not register the Lua namespace.");
-    command = HyprlandAPI::registerHyprCtlCommand(handle, SHyprCtlCommand{
-        .name = "pointer-feel-mac",
-        .exact = true,
-        .fn = [](eHyprCtlOutputFormat, std::string) {
+    command = pointer_feel::registerCommand(handle, "pointer-feel-mac", true,
+        [](pointer_feel::HyprctlFormat, std::string) {
             std::ostringstream out;
             out << "{\"model\":\"sequoia-15.3.2\",\"experimental\":true,\"tracking_speed\":" << tracking
                 << ",\"processed\":" << processed << ",\"passthrough\":" << passthrough << "}\n";
             return out.str();
-        },
-    });
+        });
     if (!command) fail("Could not register status readback.");
     const auto functions = HyprlandAPI::findFunctionsByName(handle, "onMouseMoved");
     const auto target = std::ranges::find_if(functions, [](const SFunctionMatch& candidate) {

@@ -375,6 +375,13 @@ class Transactions(unittest.TestCase):
         self.assertIn('accel_profile = "flat"', render_lua(config))
         self.assertIn('sensitivity = -0.5', render_lua(config))
 
+    def test_system_acceleration_leaves_hyprland_profile_unset(self):
+        config = deepcopy(WIN)
+        config["profile"] = "omarchy"
+        lua = render_lua(config)
+        self.assertNotIn("accel_profile", lua)
+        self.assertIn("sensitivity =", lua)
+
     def test_native_readback_rejects_unapplied_values(self):
         backend = Hyprland(Path("missing.so"))
         config = deepcopy(WIN)

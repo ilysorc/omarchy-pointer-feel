@@ -2,7 +2,7 @@
   "repository": "https://github.com/junaga/windows-pointer-linux",
   "revision": "0bdd644d420737a7aea506e252fc5e12db34c599",
   "license": "BSD-3-Clause",
-  "changes": "Engine/replay/tests unchanged. Native adapter includes the documented Hyprland 0.56 compatibility patch; pointer math unchanged.",
+  "changes": "Engine/replay/tests unchanged. Native adapter includes the Hyprland 0.56 compatibility patch and uses Pointer Feel's Hyprland 0.57 command registration adapter.",
   "files": [
     {
       "path": "LICENSE",
@@ -42,7 +42,7 @@
     },
     {
       "path": "src/plugin.cpp",
-      "sha256": "9eb925cf63475ff086a66173db4d45f12e1fb69616fecba4486ada7c08440557"
+      "sha256": "0678034b9aacfc2b55d5909007df3595595a06db8d5e2ef470f4f9591dd1b35b"
     },
     {
       "path": "hyprland-0.56-compat.patch",

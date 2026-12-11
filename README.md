@@ -3,7 +3,7 @@
 Switch between Omarchy's native mouse settings, Windows-style pointer
 acceleration, and an experimental Mac reference from the Omarchy bar.
 
-**Version 1.0.0 · Requires Omarchy with Hyprland 0.56.2 and Lua configuration.**
+**Version 1.0.1 · Requires Omarchy with Hyprland 0.56.2 or 0.57.2 and Lua configuration.**
 
 ![Pointer Feel filled cursor bar icon and panel with the Windows profile selected](preview.png)
 
